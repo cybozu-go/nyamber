@@ -32,3 +32,13 @@ This repository uses [pinact](https://github.com/suzuki-shunsuke/pinact) to upda
 ```shell
 GITHUB_TOKEN="$(gh auth token)" pinact run --update --min-age 14
 ```
+
+### Verify container image digests
+
+This repository uses [dockerfile-pin](https://github.com/azu/dockerfile-pin) to check image digests in Dockerfiles and supported CI files.
+
+```shell
+aqua exec -- dockerfile-pin check
+```
+
+Image references in Makefiles and CI matrix values are not checked by dockerfile-pin; Renovate manages those references.
