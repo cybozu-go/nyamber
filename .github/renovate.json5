@@ -9,12 +9,16 @@
     ':semanticCommitTypeAll(chore)',
     ':timezone(Asia/Tokyo)',
   ],
-  labels: ['dependencies'],
+  labels: [
+    'dependencies',
+  ],
   minimumReleaseAge: '14 days',
   prConcurrentLimit: 5,
   branchConcurrentLimit: 5,
   prHourlyLimit: 5,
-  dependencyDashboard: true,
+  dependencyDashboard: {
+    enabled: true,
+  },
   enabledManagers: [
     'dockerfile',
     'gomod',
@@ -22,10 +26,11 @@
     'custom.regex',
   ],
   customManagers: [
-    // customMangers:makefileVersions does not support digests, so we use regex manager
     {
       customType: 'regex',
-      managerFilePatterns: ['e2e/Makefile'],
+      managerFilePatterns: [
+        'e2e/Makefile',
+      ],
       depNameTemplate: 'kindest/node',
       datasourceTemplate: 'docker',
       matchStrings: [
@@ -35,7 +40,9 @@
     },
     {
       customType: 'regex',
-      managerFilePatterns: ['.github/workflows/ci.yaml'],
+      managerFilePatterns: [
+        '.github/workflows/ci.yaml',
+      ],
       depNameTemplate: 'kindest/node',
       datasourceTemplate: 'docker',
       matchStrings: [
@@ -45,7 +52,9 @@
     },
     {
       customType: 'regex',
-      managerFilePatterns: ['Makefile'],
+      managerFilePatterns: [
+        'Makefile',
+      ],
       matchStrings: [
         '# renovate:\\s+ENVTEST_K8S_VERSION\\s*:?=\\s*(?<currentValue>\\S+)',
       ],
@@ -65,26 +74,33 @@
       ],
       groupName: 'scheduled dependency update',
       groupSlug: 'scheduled-dependency-update',
-      commitMessageTopic: "scheduled dependencies",
+      commitMessageTopic: 'scheduled dependencies',
       separateMajorMinor: false,
     },
-    // We need to keep three Kubernetes minor versions, so minor updates must be handled manually.
     {
-      matchManagers: ['custom.regex'],
-      matchDatasources: ['docker'],
-      matchPackageNames: ['kindest/node'],
+      matchManagers: [
+        'custom.regex',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'kindest/node',
+      ],
       allowedVersions: '/^v{{{major}}}\\.{{{minor}}}\\./',
       groupName: 'kubernetes dependencies',
       groupSlug: 'kubernetes-dependencies',
-      commitMessageTopic: "kubernetes dependencies",
+      commitMessageTopic: 'kubernetes dependencies',
       prBodyNotes: [
-        "Renovate will not update the Kubernetes minor version automatically.",
-        "Please check the Kubernetes release notes and update the version manually if needed:",
+        'Renovate will not update the Kubernetes minor version automatically.',
+        'Please check the Kubernetes release notes and update the version manually if needed:',
       ],
       separateMajorMinor: false,
     },
     {
-      matchManagers: ['gomod'],
+      matchManagers: [
+        'gomod',
+      ],
       matchPackageNames: [
         'k8s.io/api',
         'k8s.io/apiextensions-apiserver',
@@ -94,11 +110,13 @@
       ],
       groupName: 'kubernetes dependencies',
       groupSlug: 'kubernetes-dependencies',
-      commitMessageTopic: "kubernetes dependencies",
+      commitMessageTopic: 'kubernetes dependencies',
       separateMajorMinor: false,
     },
     {
-      matchManagers: ['custom.regex'],
+      matchManagers: [
+        'custom.regex',
+      ],
       matchPackageNames: [
         '/^kubernetes\\/.*/',
         '/^kubernetes-sigs\\/.*/',
@@ -106,7 +124,7 @@
       ],
       groupName: 'kubernetes dependencies',
       groupSlug: 'kubernetes-dependencies',
-      commitMessageTopic: "kubernetes dependencies",
+      commitMessageTopic: 'kubernetes dependencies',
       separateMajorMinor: false,
     },
   ],
