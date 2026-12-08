@@ -3,14 +3,23 @@ package entrypoint
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"sync"
 	"time"
 
 	"github.com/cybozu-go/nyamber/pkg/constants"
-	"github.com/cybozu-go/well"
 	"github.com/go-logr/logr"
+	"golang.org/x/sync/errgroup"
+)
+
+// Timeouts of the HTTP server.
+const (
+	readHeaderTimeout = 30 * time.Second
+	idleTimeout       = 30 * time.Second
 )
 
 type StatusResponse struct {
@@ -60,26 +69,38 @@ func NewRunner(listenAddr string, logger logr.Logger, jobs []Job) *Runner {
 	return runner
 }
 
+// Run runs the jobs and serves their status until ctx is canceled.
+// It keeps serving the status after the jobs finish.
 func (r *Runner) Run(ctx context.Context) error {
-	env := well.NewEnvironment(ctx)
-	env.Go(r.runJobs)
-
 	mux := http.NewServeMux()
 	mux.Handle("/"+constants.StatusEndPoint, http.HandlerFunc(r.statusHandler))
-	serv := &well.HTTPServer{
-		Env: env,
-		Server: &http.Server{
-			Addr:    r.listenAddr,
-			Handler: mux,
-		},
+	server := &http.Server{
+		Addr:              r.listenAddr,
+		Handler:           mux,
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
 	}
-	r.logger.Info("entrypoint server start")
-	if err := serv.ListenAndServe(); err != nil {
+	ln, err := net.Listen("tcp", r.listenAddr)
+	if err != nil {
 		return err
 	}
+	r.logger.Info("entrypoint server start")
 
-	env.Stop()
-	return env.Wait()
+	g, ctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return r.runJobs(ctx)
+	})
+	g.Go(func() error {
+		<-ctx.Done()
+		return server.Shutdown(context.Background())
+	})
+	g.Go(func() error {
+		if err := server.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+		return nil
+	})
+	return g.Wait()
 }
 
 func (r *Runner) runJobs(ctx context.Context) error {
@@ -91,7 +112,7 @@ func (r *Runner) runJobs(ctx context.Context) error {
 		r.jobStates[i].Status = JobStatusRunning
 		r.mutex.Unlock()
 
-		cmd := well.CommandContext(ctx, job.Command, job.Args...)
+		cmd := exec.CommandContext(ctx, job.Command, job.Args...)
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		err := cmd.Run()
