@@ -361,9 +361,7 @@ func (r *VirtualDCReconciler) finalize(ctx context.Context, vdc *nyamberv1beta1.
 		return ctrl.Result{}, nil
 	}
 
-	if err := r.JobProcessManager.Stop(vdc); err != nil {
-		return ctrl.Result{}, err
-	}
+	r.JobProcessManager.Stop(vdc)
 
 	requeueService, err := r.deleteService(ctx, vdc)
 	if err != nil {
