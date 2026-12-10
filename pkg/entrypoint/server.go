@@ -16,11 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// Timeouts of the HTTP server.
-const (
-	readHeaderTimeout = 30 * time.Second
-	idleTimeout       = 30 * time.Second
-)
+const readTimeout = 30 * time.Second
 
 type StatusResponse struct {
 	Jobs []JobState `json:"jobs"`
@@ -75,10 +71,9 @@ func (r *Runner) Run(ctx context.Context) error {
 	mux := http.NewServeMux()
 	mux.Handle("/"+constants.StatusEndPoint, http.HandlerFunc(r.statusHandler))
 	server := &http.Server{
-		Addr:              r.listenAddr,
-		Handler:           mux,
-		ReadHeaderTimeout: readHeaderTimeout,
-		IdleTimeout:       idleTimeout,
+		Addr:        r.listenAddr,
+		Handler:     mux,
+		ReadTimeout: readTimeout,
 	}
 	ln, err := net.Listen("tcp", r.listenAddr)
 	if err != nil {
