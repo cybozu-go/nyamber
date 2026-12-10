@@ -1,6 +1,5 @@
 # Build the manager binary
-# Nyamber depends on cybozu-go/placemat. Since cybozu-go/placemat does not support Ubuntu 24.04 yet, use a jammy-based image.
-FROM ghcr.io/cybozu/golang:1.27.3.2_jammy@sha256:d8a293d6f77ddf961a985592d1c349b95e11029be083d9fd1d44599598219c9d AS builder
+FROM ghcr.io/cybozu/golang:1.27.4.2_noble@sha256:d67fe74db8e836f3da613a05a680a473a09ff035a977e4afd5280508310a8d72 AS builder
 
 WORKDIR /workspace
 
@@ -25,8 +24,7 @@ COPY pkg/ pkg/
 # Build
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOPROXY=off go build -a -o manager cmd/nyamber-controller/main.go
 
-# Nyamber depends on cybozu-go/placemat. Since cybozu-go/placemat does not support Ubuntu 24.04 yet, use a jammy-based image.
-FROM ghcr.io/cybozu/ubuntu:22.04.20261021@sha256:f52eedc9de1a2b34e0ef71e4a6e1489cf3fe97e0dd09f2ceab43ddf036f6b5a3
+FROM ghcr.io/cybozu/ubuntu:24.04.20261203@sha256:985f616de4351173f006cbdc3a5554fc59406c2a623e5129a8c6ed58abaae252
 LABEL org.opencontainers.image.source=https://github.com/cybozu-go/nyamber
 
 WORKDIR /

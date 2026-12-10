@@ -2,7 +2,7 @@
 # renovate:
 KIND_IMAGE_REF := "v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed"
 # renovate: datasource=github-releases depName=cert-manager/cert-manager
-CERT_MANAGER_VERSION := 1.21.2
+CERT_MANAGER_VERSION := 1.21.3
 CERT_MANAGER_GPG_KEY_URL := https://cert-manager.io/public-keys/cert-manager-keyring-2021-09-20-1020CF3C033D4F35BAE1C19E1226061C665DF13E.gpg
 
 PROJECT_DIR := $(CURDIR)/../
