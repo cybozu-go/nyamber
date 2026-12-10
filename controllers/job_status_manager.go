@@ -30,7 +30,7 @@ const requestTimeout time.Duration = time.Second * 5
 
 type JobProcessManager interface {
 	Start(vdc *nyamberv1beta1.VirtualDC) error
-	Stop(vdc *nyamberv1beta1.VirtualDC) error
+	Stop(vdc *nyamberv1beta1.VirtualDC)
 	StopAll()
 }
 
@@ -74,20 +74,20 @@ func (j *jobProcessManager) Start(vdc *nyamberv1beta1.VirtualDC) error {
 	return nil
 }
 
-func (j *jobProcessManager) Stop(vdc *nyamberv1beta1.VirtualDC) error {
+func (j *jobProcessManager) Stop(vdc *nyamberv1beta1.VirtualDC) {
 	j.mu.Lock()
 
 	vdcNamespacedName := types.NamespacedName{Namespace: vdc.Namespace, Name: vdc.Name}.String()
 	process, ok := j.processes[vdcNamespacedName]
 	if !ok {
 		j.mu.Unlock()
-		return nil
+		return
 	}
 	delete(j.processes, vdcNamespacedName)
 	j.mu.Unlock()
 
 	// Wait for the process without holding the lock so that Start for other VirtualDCs is not blocked.
-	return process.stop()
+	process.stop()
 }
 
 func (j *jobProcessManager) StopAll() {
@@ -134,13 +134,12 @@ func (p *jobWatchProcess) start() {
 	}()
 }
 
-func (p *jobWatchProcess) stop() error {
+func (p *jobWatchProcess) stop() {
 	if p.cancel != nil {
 		p.cancel()
 		p.cancel = nil
 		<-p.done
 	}
-	return nil
 }
 
 func (p *jobWatchProcess) run(ctx context.Context) {
