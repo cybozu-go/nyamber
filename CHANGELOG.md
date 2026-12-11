@@ -5,6 +5,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-10
+
+- Update dependencies and add dockerfile-pin checks ([#107](https://github.com/cybozu-go/nyamber/pull/107))
+
 ## [0.13.0] - 2026-11-10
 
 - Use Takumi Guard in Dockerfile builds ([#97](https://github.com/cybozu-go/nyamber/pull/97))
@@ -144,7 +148,8 @@ This fixes git vulnerabilities
 
 - This is the first public release.
 
-[Unreleased]: https://github.com/cybozu-go/nyamber/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/cybozu-go/nyamber/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/cybozu-go/nyamber/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/cybozu-go/nyamber/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/cybozu-go/nyamber/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/cybozu-go/nyamber/compare/v0.11.1...v0.11.2
