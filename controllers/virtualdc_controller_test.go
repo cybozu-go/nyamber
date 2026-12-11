@@ -45,13 +45,12 @@ func (m *mockJobProcessManager) Start(vdc *nyamberv1beta1.VirtualDC) error {
 	return nil
 }
 
-func (m *mockJobProcessManager) Stop(vdc *nyamberv1beta1.VirtualDC) error {
+func (m *mockJobProcessManager) Stop(vdc *nyamberv1beta1.VirtualDC) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	vdcNamespacedName := types.NamespacedName{Namespace: vdc.Namespace, Name: vdc.Name}.String()
 	delete(m.processes, vdcNamespacedName)
-	return nil
 }
 
 func (m *mockJobProcessManager) StopAll() {
