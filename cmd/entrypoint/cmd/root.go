@@ -3,12 +3,13 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"os/signal"
 	"regexp"
 	"strings"
+	"syscall"
 
 	"github.com/cybozu-go/nyamber/pkg/constants"
 	"github.com/cybozu-go/nyamber/pkg/entrypoint"
-	"github.com/cybozu-go/well"
 	"github.com/go-logr/logr"
 	"github.com/go-logr/zapr"
 	"github.com/spf13/cobra"
@@ -50,10 +51,14 @@ var rootCmd = &cobra.Command{
 			})
 		}
 
+		ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
+		defer stop()
 		runner := entrypoint.NewRunner(listenAddr, log, jobs)
-		well.Go(runner.Run)
-		well.Stop()
-		return well.Wait()
+		if err := runner.Run(ctx); err != nil {
+			return err
+		}
+		// Run returns nil only after ctx is canceled by a signal. Exit with an error in that case.
+		return ctx.Err()
 	},
 }
 

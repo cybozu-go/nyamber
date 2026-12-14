@@ -13,7 +13,6 @@ import (
 	nyamberv1beta1 "github.com/cybozu-go/nyamber/api/v1beta1"
 	"github.com/cybozu-go/nyamber/pkg/constants"
 	"github.com/cybozu-go/nyamber/pkg/entrypoint"
-	"github.com/cybozu-go/well"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
@@ -31,7 +30,7 @@ const requestTimeout time.Duration = time.Second * 5
 
 type JobProcessManager interface {
 	Start(vdc *nyamberv1beta1.VirtualDC) error
-	Stop(vdc *nyamberv1beta1.VirtualDC) error
+	Stop(vdc *nyamberv1beta1.VirtualDC)
 	StopAll()
 }
 
@@ -75,20 +74,20 @@ func (j *jobProcessManager) Start(vdc *nyamberv1beta1.VirtualDC) error {
 	return nil
 }
 
-func (j *jobProcessManager) Stop(vdc *nyamberv1beta1.VirtualDC) error {
+func (j *jobProcessManager) Stop(vdc *nyamberv1beta1.VirtualDC) {
 	j.mu.Lock()
 
 	vdcNamespacedName := types.NamespacedName{Namespace: vdc.Namespace, Name: vdc.Name}.String()
 	process, ok := j.processes[vdcNamespacedName]
 	if !ok {
 		j.mu.Unlock()
-		return nil
+		return
 	}
 	delete(j.processes, vdcNamespacedName)
 	j.mu.Unlock()
 
 	// Wait for the process without holding the lock so that Start for other VirtualDCs is not blocked.
-	return process.stop()
+	process.stop()
 }
 
 func (j *jobProcessManager) StopAll() {
@@ -111,7 +110,7 @@ type jobWatchProcess struct {
 	podNamespace string
 	httpClient   *http.Client
 	cancel       func()
-	env          *well.Environment
+	done         chan struct{}
 }
 
 func newJobWatchProcess(log logr.Logger, k8sClient client.Client, vdc *nyamberv1beta1.VirtualDC, podNamespace string) *jobWatchProcess {
@@ -128,23 +127,19 @@ func newJobWatchProcess(log logr.Logger, k8sClient client.Client, vdc *nyamberv1
 func (p *jobWatchProcess) start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	p.cancel = cancel
-	p.env = well.NewEnvironment(ctx)
-	p.env.Go(func(ctx context.Context) error {
+	p.done = make(chan struct{})
+	go func() {
+		defer close(p.done)
 		p.run(ctx)
-		return nil
-	})
-	p.env.Stop()
+	}()
 }
 
-func (p *jobWatchProcess) stop() error {
+func (p *jobWatchProcess) stop() {
 	if p.cancel != nil {
 		p.cancel()
 		p.cancel = nil
-		if err := p.env.Wait(); err != nil {
-			return err
-		}
+		<-p.done
 	}
-	return nil
 }
 
 func (p *jobWatchProcess) run(ctx context.Context) {
